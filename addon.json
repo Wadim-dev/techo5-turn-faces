@@ -1,0 +1,29 @@
+{
+  "id": "techo5-turn-faces",
+  "version": "0.1.0",
+  "command": ["techo5-turn-faces"],
+  "ports": [],
+  "root": false,
+  "memory_mb": 24,
+  "api": 1,
+  "capabilities": ["turn.style", "settings", "entities"],
+  "settings": {
+    "fields": [
+      {"key": "face", "label": "Face", "type": "select",
+       "options": ["Big face", "Cat", "Pixel robot", "Hologram"]},
+      {"key": "over", "label": "Drawn over", "type": "select",
+       "options": ["Rainbow", "Cue and captions", "Cue light", "The page alone", "A page of its own"]},
+      {"key": "place", "label": "Place", "type": "select",
+       "options": ["Beside the words", "Above the words", "Top left", "Top right", "Bottom left", "Bottom right", "Middle"]},
+      {"key": "size", "label": "Size in a corner or the middle (percent)", "type": "number",
+       "min": 10, "max": 100, "step": 5},
+      {"key": "shade", "label": "Shade behind the face (percent)", "type": "number",
+       "min": 0, "max": 100, "step": 10},
+      {"key": "words", "label": "Show the words", "type": "bool"}
+    ]
+  },
+  "entities": [
+    {"domain": "select", "id": "face", "name": "Face", "icon": "mdi:emoticon-outline",
+     "options": ["Big face", "Cat", "Pixel robot", "Hologram"]}
+  ]
+}
