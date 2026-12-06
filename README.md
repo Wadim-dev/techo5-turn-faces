@@ -11,8 +11,6 @@ captions and get a face with them, or it can stand on a page of its own.
 
 ![Over Rainbow on a Show 8](docs/rainbow.png)
 
-![The Hologram](docs/hologram.gif)
-
 [Deutsch](#deutsch)
 
 ## What you need
@@ -35,7 +33,7 @@ On the setup page, on the add-on's card:
 
 | Setting | Choices | Left empty |
 | --- | --- | --- |
-| **Face** | Big face, Cat, Pixel robot, Hologram | Big face |
+| **Face** | Big face, Cat, Pixel robot | Big face |
 | **Drawn over** | Rainbow, Cue and captions, Cue light, The page alone, A page of its own | Rainbow |
 | **Place** | Beside the words, Above the words, Top left, Top right, Bottom left, Bottom right, Middle | Beside the words |
 | **Size in a corner or the middle** | 10 to 100 percent of the screen's shorter side | 40 |
@@ -50,7 +48,6 @@ On the setup page, on the add-on's card:
   Pick *Cue and captions* there to keep the page.
 - **Size** only applies to the corners and the middle. In the middle, a large face covers Rainbow's
   card; that is your choice to make.
-- The **Hologram** does not move its mouth: its light swells with the voice instead.
 - **Shade** darkens a soft oval behind the face so it stays readable over a bright photo.
 - The device's light that it is listening always stays on top. No setting hides it.
 
@@ -95,8 +92,15 @@ To HuskerMinion for TECHO5, for the turn add-on API, and for taking `over`, `at`
 
 ## License
 
-MIT. Big face, Cat and Pixel robot are drawn by scripts. The Hologram is made from pictures the
-author generated with an AI image tool, scaled and tinted by `scripts/hologram.py`.
+MIT, the face art included: all of it is the author's own, drawn by code that is in this repository,
+and shared under the same license. Nothing is taken from or modeled on a real person or an existing
+character, and no AI-generated pictures are shipped.
+
+- **Cat** and **Pixel robot** are drawn by `scripts/faces.py` (`python3 scripts/faces.py OUT`, needs
+  Pillow), which gives the shipped frames pixel for pixel.
+- **Big face** is the output of the renderer the author wrote for TECHO5 in
+  [HuskerMinion/techo5#854](https://github.com/HuskerMinion/techo5/pull/854); the renderer and the
+  test that writes the frames are in `scripts/_bigface/`, with how to run them.
 
 ---
 
@@ -119,7 +123,7 @@ v1.6.63 und v1.6.64 erscheint das Gesicht auf einer eigenen Seite.
 
 | Einstellung | Auswahl | Ohne Angabe |
 | --- | --- | --- |
-| **Face** | Big face, Cat, Pixel robot, Hologram | Big face |
+| **Face** | Big face, Cat, Pixel robot | Big face |
 | **Drawn over** (Untergrund) | Rainbow, Cue and captions, Cue light, The page alone, A page of its own | Rainbow |
 | **Place** (Platz) | neben oder über dem Text, eine der vier Ecken, Mitte | neben dem Text |
 | **Size** (Größe in Ecke oder Mitte) | 10 bis 100 Prozent der kürzeren Bildschirmseite | 40 |

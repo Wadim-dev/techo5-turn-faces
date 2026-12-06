@@ -62,13 +62,17 @@ type Chosen struct {
 	Setting string `json:"setting"`
 }
 
-// chosenPath is where the choice is kept: the add-on's state folder, its home on the device.
+// chosenPath is where the choice is kept: the add-on's state folder, which the device names in
+// TECHO5_ADDON_STATE (and makes its home, which is asked where that is not set).
 func chosenPath() string {
-	home := os.Getenv("HOME")
-	if home == "" {
+	dir := os.Getenv("TECHO5_ADDON_STATE")
+	if dir == "" {
+		dir = os.Getenv("HOME")
+	}
+	if dir == "" {
 		return ""
 	}
-	return filepath.Join(home, "face.json")
+	return filepath.Join(dir, "face.json")
 }
 
 func loadChosen() (Chosen, bool) {

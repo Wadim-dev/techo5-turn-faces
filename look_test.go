@@ -147,3 +147,20 @@ func TestStartFace(t *testing.T) {
 		t.Errorf("nothing set: %s", f.Name)
 	}
 }
+
+// The choice is kept in the state folder the device names, and in the home folder where it names none.
+func TestChosenPath(t *testing.T) {
+	t.Setenv("HOME", "/home/x")
+	t.Setenv("TECHO5_ADDON_STATE", "/data/state")
+	if p := chosenPath(); p != "/data/state/face.json" {
+		t.Errorf("with the state folder named: %s", p)
+	}
+	t.Setenv("TECHO5_ADDON_STATE", "")
+	if p := chosenPath(); p != "/home/x/face.json" {
+		t.Errorf("with only a home: %s", p)
+	}
+	t.Setenv("HOME", "")
+	if p := chosenPath(); p != "" {
+		t.Errorf("with neither: %s", p)
+	}
+}

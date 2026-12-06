@@ -1,6 +1,6 @@
 {
   "id": "techo5-turn-faces",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "command": ["techo5-turn-faces"],
   "ports": [],
   "root": false,
@@ -10,7 +10,7 @@
   "settings": {
     "fields": [
       {"key": "face", "label": "Face", "type": "select",
-       "options": ["Big face", "Cat", "Pixel robot", "Hologram"]},
+       "options": ["Big face", "Cat", "Pixel robot"]},
       {"key": "over", "label": "Drawn over", "type": "select",
        "options": ["Rainbow", "Cue and captions", "Cue light", "The page alone", "A page of its own"]},
       {"key": "place", "label": "Place", "type": "select",
@@ -24,6 +24,6 @@
   },
   "entities": [
     {"domain": "select", "id": "face", "name": "Face", "icon": "mdi:emoticon-outline",
-     "options": ["Big face", "Cat", "Pixel robot", "Hologram"]}
+     "options": ["Big face", "Cat", "Pixel robot"]}
   ]
 }

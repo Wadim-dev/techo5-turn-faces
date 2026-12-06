@@ -32,7 +32,6 @@ var Faces = []Face{
 	{"Big face", "big", 8, 6, 8},
 	{"Cat", "cat", 8, 6, 8},
 	{"Pixel robot", "robot", 8, 6, 8},
-	{"Hologram", "hologram", 4, 4, 5},
 }
 
 // FaceNamed is the face of that name.
