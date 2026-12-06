@@ -1,11 +1,12 @@
 name: release
 
-# Push a tag such as v0.1.0 (the same version as addon.json) to build and publish a release with the
-# static arm and arm64 binaries, addon.json and SHA256SUMS, plus a build provenance attestation, as
-# the TECHO5 add-on catalog asks.
+# A push to main whose addon.json names a version with no release yet builds and publishes that
+# release, tagged vX.Y.Z at the pushed commit: the static arm and arm64 binaries, addon.json and
+# SHA256SUMS, plus a build provenance attestation, as the TECHO5 add-on catalog asks. To release, raise
+# the version in addon.json. A version already released is never built again.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 
 permissions:
   contents: write     # create the release
@@ -21,18 +22,30 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: The tag matches addon.json
+      - name: Is this version released already?
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          want="${GITHUB_REF_NAME#v}"
-          got="$(jq -r .version addon.json)"
-          [ "$want" = "$got" ] || { echo "tag $GITHUB_REF_NAME but addon.json says $got"; exit 1; }
+          tag="v$(jq -r .version addon.json)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is released already; nothing to do"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - run: go vet ./...
+        if: steps.version.outputs.new == 'true'
       - run: go test ./...
+        if: steps.version.outputs.new == 'true'
       - name: Run against TECHO5's fake device
+        if: steps.version.outputs.new == 'true'
         run: bash scripts/fake-device-check.sh
 
       - name: Build for TECHO5 (linux/arm ARMv7 and linux/arm64, static)
+        if: steps.version.outputs.new == 'true'
         env: {CGO_ENABLED: "0", GOOS: linux}
         run: |
           mkdir dist
@@ -42,6 +55,7 @@ jobs:
           cd dist && sha256sum techo5-turn-faces-arm techo5-turn-faces-arm64 addon.json > SHA256SUMS && cat SHA256SUMS
 
       - uses: actions/attest-build-provenance@v2
+        if: steps.version.outputs.new == 'true'
         with:
           subject-path: |
             dist/techo5-turn-faces-arm
@@ -49,11 +63,13 @@ jobs:
             dist/addon.json
 
       - name: Publish the release
+        if: steps.version.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/techo5-turn-faces-arm dist/techo5-turn-faces-arm64 dist/addon.json dist/SHA256SUMS \
-            --title "techo5-turn-faces $GITHUB_REF_NAME" --notes-file - <<'EOF'
+          gh release create "$TAG" --target "$GITHUB_SHA" dist/techo5-turn-faces-arm dist/techo5-turn-faces-arm64 dist/addon.json dist/SHA256SUMS \
+            --title "techo5-turn-faces $TAG" --notes-file - <<'EOF'
           Static linux/arm (ARMv7) and linux/arm64 builds for TECHO5, built and published by this repository's release workflow.
           Check the files against SHA256SUMS; each also has a build provenance attestation
           (`gh attestation verify techo5-turn-faces-arm64 --repo Wadim-dev/techo5-turn-faces`).

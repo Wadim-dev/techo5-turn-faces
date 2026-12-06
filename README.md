@@ -81,8 +81,8 @@ bash scripts/fake-device-check.sh
 
 The check builds TECHO5's fake device from the commit `go.mod` pins, runs the add-on against it
 through every face and several layouts, and leaves the drawn phases in `fake-device/`. Releases are
-built by the release workflow from a tag (`v0.1.0`), with `SHA256SUMS` and a build provenance
-attestation.
+built by the release workflow when `addon.json` on `main` names a version that has no release yet,
+with `SHA256SUMS` and a build provenance attestation.
 
 To add a face, put its frames in `faces/<folder>/` (`listen_N`, `think_N`, `reply_N`, `mouth_N`,
 `done_N`, `failed_N`, at most 12 MB decoded together, which is 45 frames at 256 by 256), add it to
