@@ -1,29 +1,35 @@
 {
   "id": "techo5-turn-faces",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "command": ["techo5-turn-faces"],
   "ports": [],
   "root": false,
-  "memory_mb": 24,
+  "memory_mb": 32,
   "api": 1,
   "capabilities": ["turn.style", "settings", "entities"],
   "settings": {
     "fields": [
-      {"key": "face", "label": "Face", "type": "select",
-       "options": ["Big face", "Cat", "Pixel robot"]},
-      {"key": "over", "label": "Drawn over", "type": "select",
-       "options": ["Rainbow", "Cue and captions", "Cue light", "The page alone", "A page of its own"]},
-      {"key": "place", "label": "Place", "type": "select",
-       "options": ["Beside the words", "Above the words", "Top left", "Top right", "Bottom left", "Bottom right", "Middle"]},
-      {"key": "size", "label": "Size in a corner or the middle (percent)", "type": "number",
-       "min": 10, "max": 100, "step": 5},
-      {"key": "shade", "label": "Shade behind the face (percent)", "type": "number",
-       "min": 0, "max": 100, "step": 10},
-      {"key": "words", "label": "Show the words", "type": "bool"}
+      {"key": "face", "label": "Face", "type": "select", "options": ["Big face", "Cat", "Pixel robot", "Dog", "Owl", "Fox", "Panda", "Frog", "Bunny", "Penguin", "Octopus", "Ghost", "Alien", "Skull", "Pumpkin", "Monster", "Blob", "Snowman", "Sun", "Moon", "Cloud", "Flame", "Planet", "Visor", "Tin robot", "Scope", "Television", "Neon", "Sketch", "Eye"]},
+      {"key": "change", "label": "Another face by itself", "type": "select", "options": ["Never", "Every hour", "Every day"]},
+      {"key": "over", "label": "Drawn over", "type": "select", "options": ["Rainbow", "Cue and captions", "Cue light", "The page alone", "A page of its own"]},
+      {"key": "place", "label": "Place", "type": "select", "options": ["Beside the words", "Above the words", "Top left", "Top right", "Bottom left", "Bottom right", "Middle"]},
+      {"key": "size", "label": "Size in a corner or the middle (percent)", "type": "number", "min": 10, "max": 100, "step": 5},
+      {"key": "shade", "label": "Shade behind the face (percent)", "type": "number", "min": 0, "max": 100, "step": 10},
+      {"key": "backdrop", "label": "Backdrop behind the face", "type": "select", "options": ["None", "Soft glow", "Disc", "Tile", "Ring", "Stars", "Sunset", "Grid"]},
+      {"key": "backdrop_color", "label": "Backdrop color", "type": "select", "options": ["Night", "Blue", "Violet", "Green", "Red", "Amber", "White"]},
+      {"key": "hue", "label": "Turn the face's colors (degrees round the color wheel)", "type": "number", "min": 0, "max": 330, "step": 30},
+      {"key": "speed", "label": "Speed", "type": "select", "options": ["Slow", "Normal", "Fast"]},
+      {"key": "words", "label": "Show the words", "type": "bool"},
+      {"key": "heading", "label": "Phase name with the words", "type": "select", "options": ["None", "Above the words", "Below the words"]},
+      {"key": "heard_color", "label": "Color of what was heard", "type": "select", "options": ["As the device draws them", "White", "Sky", "Mint", "Amber", "Rose", "Violet"]},
+      {"key": "reply_color", "label": "Color of the answer", "type": "select", "options": ["As the device draws them", "White", "Sky", "Mint", "Amber", "Rose", "Violet"]},
+      {"key": "bold", "label": "Bold words", "type": "bool"},
+      {"key": "font", "label": "Font installed on the setup page (its name)", "type": "string", "max": 80}
     ]
   },
   "entities": [
-    {"domain": "select", "id": "face", "name": "Face", "icon": "mdi:emoticon-outline",
-     "options": ["Big face", "Cat", "Pixel robot"]}
+    {"domain": "select", "id": "face", "name": "Face", "icon": "mdi:emoticon-outline", "options": ["Big face", "Cat", "Pixel robot", "Dog", "Owl", "Fox", "Panda", "Frog", "Bunny", "Penguin", "Octopus", "Ghost", "Alien", "Skull", "Pumpkin", "Monster", "Blob", "Snowman", "Sun", "Moon", "Cloud", "Flame", "Planet", "Visor", "Tin robot", "Scope", "Television", "Neon", "Sketch", "Eye"]},
+    {"domain": "select", "id": "backdrop", "name": "Backdrop", "icon": "mdi:circle-opacity", "options": ["None", "Soft glow", "Disc", "Tile", "Ring", "Stars", "Sunset", "Grid"]},
+    {"domain": "button", "id": "next", "name": "Next face", "icon": "mdi:skip-next"}
   ]
 }

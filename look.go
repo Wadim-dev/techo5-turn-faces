@@ -4,6 +4,8 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"math"
+	"slices"
 	"sort"
 	"strings"
 
@@ -12,7 +14,7 @@ import (
 
 // The faces are drawn ahead and shipped inside the program: 256 by 256 PNGs with nothing round the
 // face, so whatever they do not cover is the page. A face is at most 45 frames, which is what the
-// device's 12 MB for a look holds at that size.
+// device's 12 MB for a look holds at that size. scripts/ draws every one of them.
 //
 //go:embed faces/*/*.png
 var shipped embed.FS
@@ -32,6 +34,33 @@ var Faces = []Face{
 	{"Big face", "big", 8, 6, 8},
 	{"Cat", "cat", 8, 6, 8},
 	{"Pixel robot", "robot", 8, 6, 8},
+	{"Dog", "dog", 8, 6, 8},
+	{"Owl", "owl", 8, 6, 8},
+	{"Fox", "fox", 8, 6, 8},
+	{"Panda", "panda", 8, 6, 8},
+	{"Frog", "frog", 8, 6, 8},
+	{"Bunny", "bunny", 8, 6, 8},
+	{"Penguin", "penguin", 8, 6, 8},
+	{"Octopus", "octopus", 8, 6, 8},
+	{"Ghost", "ghost", 8, 6, 8},
+	{"Alien", "alien", 8, 6, 8},
+	{"Skull", "skull", 8, 6, 8},
+	{"Pumpkin", "pumpkin", 8, 6, 8},
+	{"Monster", "monster", 8, 6, 8},
+	{"Blob", "blob", 8, 6, 8},
+	{"Snowman", "snowman", 8, 6, 8},
+	{"Sun", "sun", 8, 6, 8},
+	{"Moon", "moon", 8, 6, 8},
+	{"Cloud", "cloud", 8, 6, 8},
+	{"Flame", "flame", 8, 6, 8},
+	{"Planet", "planet", 8, 6, 8},
+	{"Visor", "visor", 8, 6, 8},
+	{"Tin robot", "tinbot", 8, 6, 8},
+	{"Scope", "scope", 8, 6, 8},
+	{"Television", "tv", 8, 6, 8},
+	{"Neon", "neon", 8, 6, 8},
+	{"Sketch", "sketch", 8, 6, 8},
+	{"Eye", "cyclops", 8, 6, 8},
 }
 
 // FaceNamed is the face of that name.
@@ -74,6 +103,11 @@ func (f Face) Frames() (map[string][]byte, map[string][]string, error) {
 	return pngs, by, nil
 }
 
+func str(v any) string {
+	s, _ := v.(string)
+	return s
+}
+
 func number(name string) int {
 	var n int
 	_, s, _ := strings.Cut(name, "_")
@@ -88,6 +122,40 @@ type Layout struct {
 	At    *addonapi.TurnAt
 	Shade float64 // 0 to 1
 	Words bool    // false: the device draws no words
+	Dress Dress   // the backdrop behind the face and its colors turned
+	Speed float64 // how fast the face plays, 1 as drawn
+	// How the device draws the turn's words, on a device that takes it (turn2): a heading with the
+	// phase's name above or below them ("" for none), their colors as #rrggbb ("" for the device's
+	// own), bold, and a font the owner installed on the setup page.
+	Heading, Heard, Reply, Font string
+	Bold                        bool
+}
+
+// speeds are how fast a face plays, by the Speed setting's choices.
+var speeds = map[string]float64{"Slow": 0.6, "Normal": 1, "Fast": 1.6}
+
+// headings are where the phase's name is drawn, by the Heading setting's choices.
+var headings = map[string]string{"None": "", "Above the words": addonapi.TurnHeadingAbove, "Below the words": addonapi.TurnHeadingBelow}
+
+// WordColors are the colors offered for the words, as addon.json lists them; the first is the
+// device's own.
+var WordColors = []struct{ Name, Hex string }{
+	{"As the device draws them", ""},
+	{"White", "#ffffff"},
+	{"Sky", "#8ecae6"},
+	{"Mint", "#8de0b0"},
+	{"Amber", "#ffd166"},
+	{"Rose", "#ff9bb3"},
+	{"Violet", "#c3a6ff"},
+}
+
+func wordColor(name string) string {
+	for _, c := range WordColors {
+		if c.Name == name {
+			return c.Hex
+		}
+	}
+	return ""
 }
 
 // The settings' choices, as addon.json lists them.
@@ -113,7 +181,8 @@ var corners = map[string][2]float64{
 // LayoutFrom reads the settings as saved. Anything left out or not understood is the default: over
 // Rainbow, beside the words, shaded by 0.6, with the words.
 func LayoutFrom(v map[string]any) Layout {
-	l := Layout{Over: addonapi.TurnOverRainbow, Place: addonapi.TurnBeside, Shade: addonapi.DefaultTurnShade, Words: true}
+	l := Layout{Over: addonapi.TurnOverRainbow, Place: addonapi.TurnBeside, Shade: addonapi.DefaultTurnShade, Words: true, Speed: 1,
+		Dress: Dress{Backdrop: Backdrops[0], Color: BackColors[0].Name}}
 	if s, _ := v["over"].(string); s != "" {
 		if o, ok := overs[s]; ok {
 			l.Over = o
@@ -137,24 +206,66 @@ func LayoutFrom(v map[string]any) Layout {
 	if b, ok := v["words"].(bool); ok {
 		l.Words = b
 	}
+	if s, _ := v["backdrop"].(string); slices.Contains(Backdrops, s) {
+		l.Dress.Backdrop = s
+	}
+	if s := str(v["backdrop_color"]); slices.ContainsFunc(BackColors, func(c struct {
+		Name string
+		C    [3]float64
+	}) bool {
+		return c.Name == s
+	}) {
+		l.Dress.Color = s
+	}
+	if n, ok := v["hue"].(float64); ok && n > 0 && n < 360 {
+		l.Dress.Hue = int(n)
+	}
+	if f, ok := speeds[str(v["speed"])]; ok {
+		l.Speed = f
+	}
+	l.Heading = headings[str(v["heading"])]
+	l.Heard, l.Reply = wordColor(str(v["heard_color"])), wordColor(str(v["reply_color"]))
+	l.Bold, _ = v["bold"].(bool)
+	if s := strings.TrimSpace(str(v["font"])); len(s) <= addonapi.MaxTurnFont {
+		l.Font = s
+	}
 	return l
 }
 
 // Pack is the look for a face and its frames in a layout. With plain it is the look as a device from before
 // over, at, shade and words takes it: the face on a page of its own, beside or above the words.
 func Pack(f Face, by map[string][]string, l Layout, plain bool) addonapi.TurnPack {
+	fps := func(n int) int {
+		if l.Speed > 0 {
+			n = int(math.Round(float64(n) * l.Speed))
+		}
+		return min(max(n, 1), addonapi.MaxTurnFPS)
+	}
 	p := addonapi.TurnPack{Place: l.Place, Phases: map[string]addonapi.TurnPhase{
-		addonapi.TurnListening: {Frames: by["listen"], FPS: f.loop},
-		addonapi.TurnThinking:  {Frames: by["think"], FPS: f.loop},
-		addonapi.TurnReplying:  {Frames: by["reply"], FPS: f.reply, Loud: by["mouth"]},
-		addonapi.TurnDone:      {Frames: by["done"], FPS: f.end, Once: true},
-		addonapi.TurnFailed:    {Frames: by["failed"], FPS: f.end, Once: true},
+		addonapi.TurnListening: {Frames: by["listen"], FPS: fps(f.loop)},
+		addonapi.TurnThinking:  {Frames: by["think"], FPS: fps(f.loop)},
+		addonapi.TurnReplying:  {Frames: by["reply"], FPS: fps(f.reply), Loud: by["mouth"]},
+		addonapi.TurnDone:      {Frames: by["done"], FPS: fps(f.end), Once: true},
+		addonapi.TurnFailed:    {Frames: by["failed"], FPS: fps(f.end), Once: true},
 	}}
 	if plain {
 		return p
 	}
 	if !l.Words {
 		p.Words = &addonapi.TurnWords{None: true}
+	} else {
+		if l.Heard != "" || l.Reply != "" || l.Bold {
+			p.Words = &addonapi.TurnWords{HeardColor: l.Heard, ReplyColor: l.Reply}
+			if l.Bold {
+				p.Words.Weight = addonapi.TurnWeightBold
+			}
+		}
+		if l.Heading != "" {
+			name := addonapi.TurnHeadingPhase{PhaseName: true}
+			p.Heading = &addonapi.TurnHeading{Position: l.Heading, Phases: map[string]addonapi.TurnHeadingPhase{
+				addonapi.TurnListening: name, addonapi.TurnThinking: name, addonapi.TurnReplying: name}}
+		}
+		p.Font = l.Font
 	}
 	if l.Over == "" {
 		return p

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Runs techo5-turn-faces against TECHO5's own fake device (echod/cmd/techo5-addon-fake), built from the
 # TECHO5 commit go.mod pins, so the add-on talks to the device's real server code. It checks that each
-# face is taken in the layouts the settings offer, that the Face select and the settings change the
-# look, and leaves each phase drawn as a Show 8 draws it in fake-device/.
+# face is taken, that the selects, the Next face button and the settings change the look, and leaves each phase drawn as a Show 8 draws it in fake-device/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -27,31 +26,43 @@ rm -rf fake-device && mkdir fake-device
 export HOME="$work/state" && mkdir -p "$HOME"
 
 # A face is up to 45 frames at ten a second. The Big face over Rainbow first; then Home Assistant
-# picks the Cat on the Face select; then the setup page saves the Pixel robot in a corner of the page
-# alone with no words; then the Cat again on a page of its own. After each, keep what the fake drew.
+# picks the Owl on the Face select, a backdrop on the Backdrop select, and presses Next face until
+# every face has been put once; then the setup page saves the Pixel robot in a corner of the page
+# alone with no words; then the Ghost on a page of its own with everything about the words set, a
+# backdrop, its colors turned and played fast. After each, keep what the fake drew.
+faces="$(jq -r '.settings.fields[] | select(.key == "face") | .options | length' addon.json)"
 keep() { mkdir -p "fake-device/$1" && cp fake-device/faces-turn-*.png "fake-device/$1/" 2>/dev/null || true; }
 (sleep 14; keep big-rainbow
- echo 'entity face "Cat"'; sleep 14; keep cat-rainbow
+ echo 'entity face "Owl"'; sleep 12; keep owl-rainbow
+ echo 'entity backdrop "Disc"'; sleep 12; keep owl-disc
+ for n in $(seq 1 "$faces"); do echo 'push next'; sleep 9; keep "next-$n"; done
+ echo 'entity backdrop "None"'; sleep 12
  echo 'settings {"face": "Pixel robot", "over": "The page alone", "place": "Bottom right", "size": 30, "shade": 80, "words": false}'; sleep 14; keep robot-corner
- echo 'settings {"face": "Cat", "over": "A page of its own", "place": "Above the words"}'; sleep 14; keep cat-own
+ echo 'settings {"face": "Ghost", "over": "A page of its own", "place": "Above the words", "heading": "Above the words", "heard_color": "Sky", "reply_color": "Amber", "bold": true, "font": "Comic Neue", "speed": "Fast", "backdrop": "Stars", "backdrop_color": "Violet", "hue": 60, "change": "Every hour"}'; sleep 14; keep ghost-own
  echo quit) | "$work/fake" -manifest addon.json -png fake-device/faces.png -size show8 -- "$work/techo5-turn-faces" \
   | grep -v "request turn.frame" | tee fake-device/fake.log
 
 for want in \
   "the turn look is set: beside over rainbow, 45 frames" \
   "sets select.addon_techo5_turn_faces_face to Big face" \
-  "the turn look is set: beside over rainbow, 44 frames" \
-  "sets select.addon_techo5_turn_faces_face to Cat" \
+  "the turn look is set: beside over rainbow, 40 frames" \
+  "sets select.addon_techo5_turn_faces_face to Owl" \
+  "sets select.addon_techo5_turn_faces_backdrop to Disc" \
   "the turn look is set: beside over page, 40 frames" \
   "sets select.addon_techo5_turn_faces_face to Pixel robot" \
-  "the turn look is set: above, 44 frames"; do
+  "sets select.addon_techo5_turn_faces_backdrop to Stars" \
+  "the turn look is set: above, 40 frames"; do
   grep -q "$want" fake-device/fake.log || { echo "FAIL: the fake device never said: $want"; exit 1; }
 done
-grep -q '"face":"Cat"' "$HOME/face.json" || { echo "FAIL: the face chosen was not kept"; exit 1; }
+# Next face went once round the list: every face was put, and taken.
+jq -r '.settings.fields[] | select(.key == "face") | .options[]' addon.json | while read -r face; do
+  grep -q "sets select.addon_techo5_turn_faces_face to $face\$" fake-device/fake.log || { echo "FAIL: the face $face was never put"; exit 1; }
+done
+grep -q '"face":"Ghost"' "$HOME/face.json" || { echo "FAIL: the face chosen was not kept"; exit 1; }
 if grep -Eq "would draw Classic|could not be drawn|does not decode|refused|bad_request" fake-device/fake.log; then
   echo "FAIL: the fake device refused part of a look"; exit 1
 fi
-for d in big-rainbow cat-rainbow robot-corner cat-own; do
+for d in big-rainbow owl-rainbow owl-disc robot-corner ghost-own; do
   ls "fake-device/$d"/faces-turn-*.png >/dev/null || { echo "FAIL: no phases drawn for $d"; exit 1; }
 done
-echo "OK: every face was taken in each layout, and its phases are drawn in fake-device/"
+echo "OK: every face was taken, in each layout tried, and its phases are drawn in fake-device/"
