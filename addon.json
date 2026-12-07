@@ -1,6 +1,6 @@
 {
   "id": "techo5-turn-faces",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "command": ["techo5-turn-faces"],
   "ports": [],
   "root": false,
@@ -9,7 +9,8 @@
   "capabilities": ["turn.style", "settings", "entities"],
   "settings": {
     "fields": [
-      {"key": "face", "label": "Face", "type": "select", "options": ["Big face", "Cat", "Pixel robot", "Dog", "Owl", "Fox", "Panda", "Frog", "Bunny", "Penguin", "Octopus", "Ghost", "Alien", "Skull", "Pumpkin", "Monster", "Blob", "Snowman", "Sun", "Moon", "Cloud", "Flame", "Planet", "Visor", "Tin robot", "Scope", "Television", "Neon", "Sketch", "Eye"]},
+      {"key": "face", "label": "Face: people, animals, creatures", "type": "select", "options": ["Big face", "Sketch", "Eye", "Woman", "Man", "Girl", "Boy", "Grandma", "Grandpa", "Baby", "Chef", "Pirate", "Wizard", "Astronaut", "Ninja", "Cat", "Dog", "Owl", "Fox", "Panda", "Frog", "Bunny", "Penguin", "Octopus", "Ghost", "Alien", "Skull", "Pumpkin", "Monster", "Blob", "Snowman"]},
+      {"key": "face2", "label": "Face: sky, machines, lights (wins when one is picked)", "type": "select", "options": ["None, use the first list", "Sun", "Moon", "Cloud", "Flame", "Planet", "Pixel robot", "Visor", "Tin robot", "Scope", "Television", "Terminal", "LED matrix", "Computer", "Chip", "Lens", "Radar", "Speaker", "Neon", "Bars", "Wave", "LED ring", "Scanner", "Dots", "Aurora", "Pulse", "Spiral", "Fireflies"]},
       {"key": "change", "label": "Another face by itself", "type": "select", "options": ["Never", "Every hour", "Every day"]},
       {"key": "over", "label": "Drawn over", "type": "select", "options": ["Rainbow", "Cue and captions", "Cue light", "The page alone", "A page of its own"]},
       {"key": "place", "label": "Place", "type": "select", "options": ["Beside the words", "Above the words", "Top left", "Top right", "Bottom left", "Bottom right", "Middle"]},
@@ -19,16 +20,16 @@
       {"key": "backdrop_color", "label": "Backdrop color", "type": "select", "options": ["Night", "Blue", "Violet", "Green", "Red", "Amber", "White"]},
       {"key": "hue", "label": "Turn the face's colors (degrees round the color wheel)", "type": "number", "min": 0, "max": 330, "step": 30},
       {"key": "speed", "label": "Speed", "type": "select", "options": ["Slow", "Normal", "Fast"]},
-      {"key": "words", "label": "Show the words", "type": "bool"},
+      {"key": "words", "label": "The words", "type": "select", "options": ["Shown", "Bold", "Hidden"]},
       {"key": "heading", "label": "Phase name with the words", "type": "select", "options": ["None", "Above the words", "Below the words"]},
       {"key": "heard_color", "label": "Color of what was heard", "type": "select", "options": ["As the device draws them", "White", "Sky", "Mint", "Amber", "Rose", "Violet"]},
       {"key": "reply_color", "label": "Color of the answer", "type": "select", "options": ["As the device draws them", "White", "Sky", "Mint", "Amber", "Rose", "Violet"]},
-      {"key": "bold", "label": "Bold words", "type": "bool"},
       {"key": "font", "label": "Font installed on the setup page (its name)", "type": "string", "max": 80}
     ]
   },
   "entities": [
-    {"domain": "select", "id": "face", "name": "Face", "icon": "mdi:emoticon-outline", "options": ["Big face", "Cat", "Pixel robot", "Dog", "Owl", "Fox", "Panda", "Frog", "Bunny", "Penguin", "Octopus", "Ghost", "Alien", "Skull", "Pumpkin", "Monster", "Blob", "Snowman", "Sun", "Moon", "Cloud", "Flame", "Planet", "Visor", "Tin robot", "Scope", "Television", "Neon", "Sketch", "Eye"]},
+    {"domain": "select", "id": "face", "name": "Face", "icon": "mdi:emoticon-outline", "options": ["In the other list", "Big face", "Sketch", "Eye", "Woman", "Man", "Girl", "Boy", "Grandma", "Grandpa", "Baby", "Chef", "Pirate", "Wizard", "Astronaut", "Ninja", "Cat", "Dog", "Owl", "Fox", "Panda", "Frog", "Bunny", "Penguin", "Octopus", "Ghost", "Alien", "Skull", "Pumpkin", "Monster", "Blob", "Snowman"]},
+    {"domain": "select", "id": "face2", "name": "Face, second list", "icon": "mdi:robot-outline", "options": ["In the other list", "Sun", "Moon", "Cloud", "Flame", "Planet", "Pixel robot", "Visor", "Tin robot", "Scope", "Television", "Terminal", "LED matrix", "Computer", "Chip", "Lens", "Radar", "Speaker", "Neon", "Bars", "Wave", "LED ring", "Scanner", "Dots", "Aurora", "Pulse", "Spiral", "Fireflies"]},
     {"domain": "select", "id": "backdrop", "name": "Backdrop", "icon": "mdi:circle-opacity", "options": ["None", "Soft glow", "Disc", "Tile", "Ring", "Stars", "Sunset", "Grid"]},
     {"domain": "button", "id": "next", "name": "Next face", "icon": "mdi:skip-next"}
   ]

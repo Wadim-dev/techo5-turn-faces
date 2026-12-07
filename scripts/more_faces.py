@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the faces added in 0.2.0: every frame of each, 256 by 256, as the add-on ships them.
+"""Draws the faces added since 0.1.1: every frame of each, 256 by 256, as the add-on ships them.
 Each face is a few lines of shapes below, played through one shared set of moves (look, blink, think,
 speak, smile, be sorry). Nothing here is traced or generated from another picture.
 Usage: more_faces.py OUT_DIR [face ...]   (writes OUT_DIR/<face>; needs Pillow)"""
@@ -29,6 +29,9 @@ class Cv:
         s.d.polygon([(X(x), X(y)) for x, y in pts], fill=fill)
 
     def line(s, pts, col, w):
+        if len(col) == 4 and col[3] < 255:  # see-through paint is laid over, not written in
+            lay = Cv(s.p); lay.line(pts, col[:3], w)
+            lay.im.putalpha(lay.im.getchannel("A").point(lambda v: v * col[3] // 255)); s.im.alpha_composite(lay.im); return
         q = [(X(x), X(y)) for x, y in pts]; r = X(w) / 2
         s.d.line(q, fill=col, width=int(X(w)), joint="curve")
         for x, y in (q[0], q[-1]): s.d.ellipse([x - r, y - r, x + r, y + r], fill=col)
@@ -657,11 +660,498 @@ def cyclops(s):
     for k in range(5): s.line([(50 + 35 * math.cos(math.radians(230 + k * 20)), 50 + 35 * math.sin(math.radians(230 + k * 20)) * op), (50 + 42 * math.cos(math.radians(230 + k * 20)), 50 + 42 * math.sin(math.radians(230 + k * 20)) * op + p["sad"] * 4)], (200, 206, 226), 1.4)
 
 
+# ---------------------------------------------------------------- people
+
+def person(s, skin, hair, back=None, front=None, eye=(84, 56, 40), beard=None, extra=None, kid=False, brow=None):
+    """A head: back is drawn behind it, beard and front over the skin, extra over everything."""
+    p = s.p; M = lambda: s.mouth(50, 70, 11 if kid else 13, col=(150, 60, 70), inside=(110, 30, 45), lw=2)
+    if s.only: return M()
+    sh = tuple(int(v * .82) for v in skin); brow = brow or tuple(int(v * .7) for v in hair)
+    if back: back(s)
+    for g in (-1, 1): s.ell(50 + g * 27, 53, 5, 7, fill=sh)
+    s.ell(50, 52, 27, 31, fill=skin)
+    if beard: beard(s)
+    for g in (-1, 1):
+        cx = 50 + g * 11.5; r = 6.6 if kid else 5.6
+        s.eye(cx, 49, r, r + .3, iris=eye, ir=.9, pr=.55, happy=brow)
+        up = 2.5 if p["mood"] == "listen" else (3 if p["mood"] == "think" and g > 0 else 0)
+        s.line([(cx - g * 5.5, 40 - up - p["sad"] * 3), (cx + g * 6, 40.5 - up + p["sad"] * 2)], brow, 2)
+    s.arc(50, 58, 3, 2.4, 20, 160, sh, 1.5)
+    for g in (-1, 1): s.ell(50 + g * 17, 62, 4.6, 3, fill=(255, 110, 110, 80))
+    if front: front(s)
+    M()
+    if extra: extra(s)
+
+
+def cap(s, col, y=33, ry=16):
+    """Hair over the top of the head, down to the forehead."""
+    lay = Cv(s.p); lay.ell(50, 52, 28.2, 32.2, fill=col)
+    lay.d.rectangle([0, X(y + ry * .45), S, S], fill=(0, 0, 0, 0)); s.im.alpha_composite(lay.im)
+
+
+def glasses(s, col=(60, 60, 80)):
+    for g in (-1, 1): s.ell(50 + g * 11.5, 49, 8.6, 8.6, outline=col, w=1.5); s.line([(50 + g * 20, 48), (50 + g * 27, 46)], col, 1.5)
+    s.line([(47, 48), (53, 48)], col, 1.5)
+
+
+def woman(s):
+    H = (120, 66, 40)
+    person(s, (240, 200, 170), H, back=lambda s: (s.ell(50, 50, 35, 36, fill=H), s.rrect(15, 50, 85, 92, 14, fill=H)),
+           front=lambda s: (cap(s, H, 32, 14), s.rell(36, 34, 16, 9, -28, H), s.rell(66, 33, 14, 8, 24, H)),
+           extra=lambda s: [s.ell(50 + g * 27, 62, 2, 2, fill=(255, 214, 110)) for g in (-1, 1)])
+
+
+def man(s):
+    H = (50, 40, 44)
+    person(s, (198, 150, 110), H, front=lambda s: cap(s, H, 30, 12),
+           beard=lambda s: (s.ell(50, 68, 25, 17, fill=H), s.ell(50, 52, 25.5, 22, fill=(198, 150, 110)), s.ell(50, 70, 10.5, 6.5, fill=(198, 150, 110))))
+
+
+def girl(s):
+    H = (240, 196, 90); p = s.p
+    person(s, (250, 214, 190), H, kid=True, eye=(60, 120, 170),
+           back=lambda s: [(s.rell(50 + g * 34, 46 + p["droop"] * 6, 9, 17, g * (-18 + 8 * math.sin(TAU * p["t"])), H), s.ell(50 + g * 28, 33, 4.4, 4.4, fill=(255, 90, 130))) for g in (-1, 1)],
+           front=lambda s: (cap(s, H, 33, 13), [s.ell(x, 59, .9, .9, fill=(214, 150, 120)) for x in (38, 41, 59, 62)]))
+
+
+def boy(s):
+    H = (40, 30, 30); R = (230, 70, 60)
+    person(s, (150, 104, 74), H, kid=True, eye=(50, 34, 26),
+           front=lambda s: (cap(s, R, 31, 13), s.rot(lambda l: l.rrect(20, 34, 62, 40, 3, fill=(190, 50, 44)), -8, 40, 37), s.ell(50, 22, 2.4, 2, fill=(190, 50, 44))))
+
+
+def grandma(s):
+    H = (206, 206, 216)
+    person(s, (236, 196, 170), H, brow=(150, 150, 160), eye=(90, 110, 130),
+           back=lambda s: (s.ell(50, 17, 12, 11, fill=H), s.ell(50, 48, 31, 34, fill=H)),
+           front=lambda s: (cap(s, H, 31, 12), [s.arc(50 + g * 19, 55, 3, 5, 60 if g > 0 else 20, 160 if g > 0 else 120, (206, 160, 136), 1) for g in (-1, 1)]),
+           extra=lambda s: glasses(s, (150, 80, 110)))
+
+
+def grandpa(s):
+    H = (226, 226, 232); p = s.p
+    person(s, (224, 176, 140), H, brow=H, eye=(80, 100, 120),
+           back=lambda s: [s.ell(50 + g * 27, 46, 7, 11, fill=H) for g in (-1, 1)],
+           front=lambda s: [s.rell(50 + g * 6.5, 65, 8, 3.8, g * (12 - 10 * p["smile"]), H) for g in (-1, 1)],
+           extra=lambda s: glasses(s))
+
+
+def baby(s):
+    H = (150, 100, 60); p = s.p
+    person(s, (252, 220, 200), H, kid=True, eye=(70, 110, 150),
+           front=lambda s: (s.arc(50, 20, 5, 4.4, 60 + 30 * math.sin(TAU * p["t"]), 330, H, 1.8), [s.ell(50 + g * 17, 62, 5.4, 3.6, fill=(255, 130, 140, 110)) for g in (-1, 1)]))
+
+
+def chef(s):
+    H = (60, 44, 40); p = s.p
+    def hat(s):
+        for x, y, r in ((36, 14, 11), (50, 10, 13), (64, 14, 11)): s.ell(x, y, r, r, fill=(250, 250, 252))
+        s.rrect(31, 14, 69, 30, 2, fill=(250, 250, 252)); s.rrect(30, 25, 70, 31, 1.5, fill=(226, 228, 236))
+    person(s, (232, 184, 150), H, front=lambda s: (s.rot(hat, -4 + p["droop"] * 10, 50, 30),
+           [s.arc(50 + g * 7, 64.5, 7, 3.4, 20 if g > 0 else 200, 160 if g > 0 else 340, H, 2.2) for g in (-1, 1)], [s.ell(50 + g * 14.5, 63 - p["smile"] * 2, 1.6, 1.6, fill=H) for g in (-1, 1)]))
+
+
+def pirate(s):
+    H = (30, 28, 34); R = (210, 50, 50); p = s.p
+    def band(s):
+        cap(s, R, 29, 12)
+        for k in range(4): s.ell(30 + k * 12, 26 + (k % 2) * 4, 1.6, 1.6, fill=W)
+        s.ell(77, 33, 4, 4, fill=R)
+        for k in (0, 1): s.line([(79, 35), (86 + 3 * math.sin(TAU * p["t"] + k), 44 + k * 6 + p["droop"] * 4)], R, 3.4)
+    person(s, (176, 124, 88), H, front=band,
+           beard=lambda s: [s.ell(40 + (k * 7) % 21, 72 + (k * 5) % 9, .7, .7, fill=(110, 76, 56)) for k in range(12)],
+           extra=lambda s: (s.line([(24, 36), (76, 44)], H, 1.6), s.ell(61.5, 49, 8, 7.4, fill=H), s.ell(23, 63, 2.6, 2.6, outline=(255, 210, 90), w=1)))
+
+
+def wizard(s):
+    H = (240, 240, 246); V = (110, 70, 200); p = s.p
+    def hat(s):
+        s.poly([(26, 30), (74, 30), (56 + p["droop"] * 14, 0 + p["droop"] * 6)], V); s.ell(50, 30, 34, 6.5, fill=(86, 52, 170))
+        for x, y in ((46, 20), (56, 12), (40, 26.5)):
+            r = 1.2 + 1.6 * max(0, math.sin(TAU * (p["t"] + x / 9)))
+            s.poly([(x, y - r * 1.6), (x + r * .4, y - r * .4), (x + r * 1.6, y), (x + r * .4, y + r * .4), (x, y + r * 1.6), (x - r * .4, y + r * .4), (x - r * 1.6, y), (x - r * .4, y - r * .4)], (255, 226, 110))
+    person(s, (238, 206, 184), H, brow=H, eye=(90, 80, 160), front=hat,
+           back=lambda s: s.ell(50, 50, 33, 30, fill=H),
+           beard=lambda s: (s.poly([(24, 60), (76, 60), (64, 84), (50, 99), (36, 84)], H), s.ell(50, 52, 24.5, 20, fill=(238, 206, 184)), s.ell(50, 70.5, 9.5, 6, fill=(238, 206, 184))))
+
+
+def astronaut(s):
+    p = s.p
+    if not s.only:
+        s.ell(50, 52, 44, 43, fill=(240, 242, 248)); s.ell(50, 52, 44, 43, outline=(190, 196, 212), w=1.6)
+        s.rrect(2, 44, 10, 64, 3, fill=(230, 90, 70)); s.rrect(90, 44, 98, 64, 3, fill=(230, 90, 70))
+        s.ell(50, 53, 36, 35, fill=(26, 34, 60))
+    person(s, (120, 84, 62), (30, 26, 28), front=lambda s: cap(s, (30, 26, 28), 30, 11), eye=(40, 28, 22),
+           extra=lambda s: (s.arc(50, 53, 31, 30, 200, 250, (255, 255, 255, 120), 3), s.arc(50, 53, 31, 30, 258, 268, (255, 255, 255, 120), 3)))
+
+
+def ninja(s):
+    p = s.p; D = (46, 50, 70); R = (220, 60, 60)
+    def M():
+        if p.get("nomouth"): return
+        m = s.m(); s.line([(40, 70 + m * 2), (50, 70 + (3 if s.only else 1) * m * 2.5 + (.8 if not s.only else 0) * p["smile"]), (60, 70 + m * 2)], (80, 86, 112), 1.6)
+        if m > .1: s.line([(42, 74 + m * 5), (50, 75 + m * 7), (58, 74 + m * 5)], (80, 86, 112), 1.4)
+    if s.only: return M()
+    for k in (0, 1): s.line([(76, 38), (88 + 3 * math.sin(TAU * p["t"] + k), 46 + k * 7 + p["droop"] * 5)], R, 3.6)
+    s.ell(50, 52, 29, 32, fill=D); s.rrect(24, 41, 76, 57, 7, fill=(230, 190, 160))
+    for g in (-1, 1):
+        cx = 50 + g * 12
+        s.eye(cx, 49, 6, 5.4, iris=(60, 50, 44), ir=.9, pr=.55, happy=D)
+        s.line([(cx - g * 6, 44.5 + p["sad"] * -2 + (2 if p["mood"] == "think" else 0)), (cx + g * 7, 42.5 + p["sad"] * 3)], D, 2.4)
+    s.rrect(21, 31, 79, 39, 2, fill=R); s.ell(50, 35, 2.6, 2.6, fill=(255, 220, 110)); M()
+
+
+# ---------------------------------------------------------------- more machines
+
+def MC(p, base=(80, 210, 255)):
+    """The color a light takes in each phase."""
+    return {"think": (190, 130, 255), "failed": (255, 90, 80), "done": (255, 210, 90), "reply": (90, 255, 170)}.get(p["mood"], base)
+
+
+def lit(s, draw, r=1.8, k=2):
+    """Draws light: the shapes of draw(layer), with a glow round them."""
+    lay = Cv(s.p); draw(lay); lay.glow(r, k); s.im.alpha_composite(lay.im); s.d = ImageDraw.Draw(s.im)
+
+
+def terminal(s):
+    p = s.p; m = s.m(); G = MC(p, (90, 255, 150))
+    def M():
+        if p.get("nomouth"): return
+        n = round(1 + m * 8) if s.only else {"done": 7, "failed": 1}.get(p["mood"], 3)
+        s.rrect(50 - n * 3, 62, 50 + n * 3, 66 + (m * 6 if s.only else 0), .6, fill=G)
+    if s.only: return M()
+    s.rrect(8, 12, 92, 88, 7, fill=(22, 26, 34)); s.rrect(8, 12, 92, 88, 7, outline=(70, 78, 96), w=1.4)
+    s.rrect(8, 12, 92, 24, 7, fill=(54, 60, 76)); s.d.rectangle([X(8), X(19), X(92), X(24)], fill=(54, 60, 76))
+    for k, c in enumerate(((255, 96, 90), (255, 190, 60), (60, 200, 90))): s.ell(15 + k * 6, 18, 1.8, 1.8, fill=c)
+    for g in (-1, 1):
+        cx = 50 + g * 14 + p["look"][0] * 3
+        if p["mood"] == "think":
+            a = TAU * p["t"] + g; s.line([(cx - 5 * math.cos(a), 44 - 5 * math.sin(a)), (cx + 5 * math.cos(a), 44 + 5 * math.sin(a))], G, 2.2)
+        elif p["happy"]: s.line([(cx - 5, 47), (cx, 40), (cx + 5, 47)], G, 2.2)
+        elif p["sad"]: s.line([(cx - 4, 40), (cx + 4, 48)], G, 2.2); s.line([(cx + 4, 40), (cx - 4, 48)], G, 2.2)
+        elif p["open"] < .5: s.rrect(cx - 5, 46, cx + 5, 48.4, .5, fill=G)
+        else: s.rrect(cx - 4, 38, cx + 4, 50, .8, fill=G)
+    s.line([(14, 76), (18, 79), (14, 82)], G, 1.6)
+    if p["i"] % 2 == 0: s.rrect(22, 76, 27, 82, .4, fill=G)
+    M()
+
+
+def matrix(s):
+    p = s.p; m = s.m(); A = MC(p, (255, 176, 40)); n = 13
+    def dots(on, col=A):
+        lay = Cv(p)
+        for (x, y) in on: lay.ell(50 + (x - 6) * 6, 50 + (y - 6) * 6, 2.3, 2.3, fill=col)
+        lay.glow(1.2, 1.6); s.im.alpha_composite(lay.im); s.d = ImageDraw.Draw(s.im)
+    def M():
+        if p.get("nomouth"): return
+        on = set()
+        if s.only:
+            for k, sv in enumerate((.4, .7, 1, 1, 1, .7, .4)):
+                h = round(m * 2 * sv)
+                for y in range(9 - h, 9 + h + 1): on.add((3 + k, y))
+        else:
+            sm = p["smile"]; on = {(3 + k, 9 + round(sm * [-.6, .4, 1, 1, 1, .4, -.6][k])) for k in range(7)}
+        dots(on)
+    if s.only: return M()
+    s.ell(50, 50, 46, 46, fill=(20, 18, 16)); s.ell(50, 50, 46, 46, outline=(70, 60, 50), w=1.4)
+    for y in range(n):
+        for x in range(n):
+            if math.hypot(x - 6, y - 6) < 6.7: s.ell(50 + (x - 6) * 6, 50 + (y - 6) * 6, 1.7, 1.7, fill=(48, 40, 32))
+    on = set(); dx = round(p["look"][0] * 1.2); dy = round(p["look"][1] * 1.2)
+    for x0 in (3, 8):
+        if p["happy"]: on |= {(x0, 5), (x0 + 1, 4), (x0 + 2, 5)}
+        elif p["sad"]: on |= {(x0 + (0 if x0 == 3 else 2), 4), (x0 + 1, 5), (x0 + (2 if x0 == 3 else 0), 6)} if p["sad"] > .5 else {(x0, 5), (x0 + 1, 5), (x0 + 2, 5)}
+        elif p["open"] < .5: on |= {(x0, 5), (x0 + 1, 5)}
+        else: on |= {(x0 + dx + a, 4 + dy + b) for a in (0, 1) for b in (0, 1, 2)}
+    dots(on); M()
+
+
+def computer(s):
+    p = s.p; M = lambda: s.mouth(50, 50, 13, col=(230, 240, 255), inside=(230, 240, 255), tongue=None, lw=2.2)
+    if s.only: return M()
+    B = (226, 216, 196); Dk = (176, 166, 146)
+    s.rrect(30, 80, 70, 92, 3, fill=Dk); s.rrect(10, 8, 90, 82, 7, fill=B); s.rrect(10, 8, 90, 82, 7, outline=Dk, w=1.4)
+    scr = (40, 70, 160) if p["mood"] != "failed" else (30, 60, 200)
+    s.rrect(17, 14, 83, 64, 5, fill=scr)
+    s.rrect(54, 70, 82, 73, 1, fill=(90, 84, 74)); s.ell(20, 72, 2, 2, fill=(90, 220, 110) if p["i"] % 2 or p["mood"] != "think" else (60, 110, 70))
+    for k in range(3): s.line([(28 + k * 5, 69), (28 + k * 5, 75)], Dk, 1)
+    for g in (-1, 1):
+        cx = 50 + g * 13 + p["look"][0] * 3; cy = 34 + p["look"][1] * 2; c = (230, 240, 255)
+        if p["mood"] == "failed": s.line([(cx - 4, cy - 4), (cx + 4, cy + 4)], c, 2.2); s.line([(cx + 4, cy - 4), (cx - 4, cy + 4)], c, 2.2)
+        elif p["happy"]: s.arc(cx, cy + 3, 5, 5, 205, 335, c, 2.4)
+        elif p["open"] < .5: s.rrect(cx - 4, cy, cx + 4, cy + 2, .4, fill=c)
+        else: s.rrect(cx - 3, cy - 6 + p["lid"] * 6, cx + 3, cy + 6, .6, fill=c)
+    if p["mood"] == "think":
+        for k in range(3): s.rrect(42 + k * 6, 56, 46 + k * 6, 60, .4, fill=(230, 240, 255) if (p["i"] // 2) % 3 == k else (90, 120, 200))
+    M()
+
+
+def chip(s):
+    p = s.p; C = MC(p, (80, 220, 255)); M = lambda: lit(s, lambda l: l.mouth(50, 62, 14, col=C, inside=(10, 30, 40), tongue=None, lw=2), 1.4, 2)
+    if s.only: return M()
+    for k in range(7):
+        on = p["mood"] == "think" and (p["i"] % 7 == k) or p["mood"] == "done"
+        c = C if on else (214, 176, 90)
+        x = 26 + k * 8
+        s.rrect(x - 1.6, 8, x + 1.6, 22, 1, fill=c); s.rrect(x - 1.6, 78, x + 1.6, 92, 1, fill=c)
+        s.rrect(8, x - 1.6, 22, x + 1.6, 1, fill=c); s.rrect(78, x - 1.6, 92, x + 1.6, 1, fill=c)
+    s.rrect(18, 18, 82, 82, 6, fill=(34, 38, 50)); s.rrect(18, 18, 82, 82, 6, outline=(80, 88, 108), w=1.4); s.ell(25, 25, 2, 2, fill=(80, 88, 108))
+    def eyes(l):
+        for g in (-1, 1):
+            cx = 50 + g * 13 + p["look"][0] * 3; cy = 44 + p["look"][1] * 3
+            if p["happy"]: l.arc(cx, cy + 3, 6, 5, 205, 335, C, 2)
+            elif p["open"] < .5: l.line([(cx - 5, cy), (cx + 5, cy)], C, 2)
+            else:
+                l.rrect(cx - 5.5, cy - 5.5, cx + 5.5, cy + 5.5, 2, outline=C, w=1.8); l.rrect(cx - 2, cy - 2, cx + 2, cy + 2, .6, fill=C)
+                if p["sad"]: l.line([(cx - g * 7, cy - 6), (cx + g * 6, cy - 10)], C, 1.8)
+    lit(s, eyes, 1.4, 2); M()
+
+
+def lens(s):
+    """A camera's eye: the blades open to listen, turn to think, and light swells with the voice."""
+    p = s.p; C = MC(p, (80, 200, 255))
+    if s.only:
+        m = p["mouth"]
+        if m > .08: lit(s, lambda l: (l.arc(50, 50, 12 + m * 8, 12 + m * 8, 0, 360, (90, 255, 170), 1.6 + m * 2), l.ell(50, 50, 3 + m * 6, 3 + m * 6, fill=(90, 255, 170, 200))), 2, 2)
+        return
+    s.ell(50, 50, 45, 45, fill=(40, 44, 56)); s.ell(50, 50, 45, 45, outline=(110, 118, 140), w=2); s.ell(50, 50, 37, 37, fill=(14, 16, 24))
+    for k in range(24): a = TAU * k / 24; s.line([(50 + 39 * math.cos(a), 50 + 39 * math.sin(a)), (50 + 43 * math.cos(a), 50 + 43 * math.sin(a))], (110, 118, 140), .8)
+    op = {"listen": .62, "think": .3, "reply": .45, "done": .7, "failed": .12}[p["mood"]] * (.3 if p["open"] < .5 else 1)
+    rot = TAU * p["t"] * (1 if p["mood"] == "think" else .15); n = 7; R = 35; r = R * op
+    for k in range(n):
+        a = rot + TAU * k / n
+        s.poly([(50 + R * math.cos(a), 50 + R * math.sin(a)), (50 + R * math.cos(a + TAU / n * 1.25), 50 + R * math.sin(a + TAU / n * 1.25)), (50 + r * math.cos(a + TAU / n * 1.9), 50 + r * math.sin(a + TAU / n * 1.9)), (50 + r * math.cos(a + TAU / n * .9), 50 + r * math.sin(a + TAU / n * .9))], (58, 64, 82) if k % 2 else (70, 78, 98))
+    s.ell(50, 50, r * .8, r * .8, fill=tuple(int(v * .35) for v in C)); s.ell(50 + p["look"][0] * 5, 50 + p["look"][1] * 5, r * .34, r * .34, fill=C)
+    s.ell(42 + p["look"][0] * 3, 42, 3.4, 3.4, fill=(255, 255, 255, 200)); s.arc(50, 50, 37, 37, 205, 250, (255, 255, 255, 70), 2.4)
+    s.ell(80, 20, 3, 3, fill=(255, 70, 60) if p["i"] % 2 == 0 else (110, 40, 40))
+
+
+def radar(s):
+    p = s.p; G = MC(p, (90, 255, 150))
+    if s.only:
+        m = p["mouth"]
+        if m > .08: lit(s, lambda l: [l.arc(50, 50, 6 + k * 9 * m + m * 6, 6 + k * 9 * m + m * 6, 0, 360, G + (int(255 * (1 - k / 4)),), 1.6) for k in range(3)], 1.4, 2)
+        return
+    s.ell(50, 50, 46, 46, fill=(8, 26, 20)); s.ell(50, 50, 46, 46, outline=(60, 90, 80), w=1.6)
+    for r in (15, 30, 44): s.ell(50, 50, r, r, outline=(30, 80, 56), w=.5)
+    s.line([(50, 6), (50, 94)], (30, 80, 56), .5); s.line([(6, 50), (94, 50)], (30, 80, 56), .5)
+    a0 = 360 * p["t"] * (2 if p["mood"] == "think" else 1) - 90
+    if p["mood"] != "failed":
+        lay = Cv(p)
+        for k in range(30): lay.d.pieslice([X(6), X(6), X(94), X(94)], a0 - k * 3 - 3, a0 - k * 3, fill=G + (int(120 * (1 - k / 30)),))
+        s.im.alpha_composite(lay.im); s.d = ImageDraw.Draw(s.im)
+        s.line([(50, 50), (50 + 44 * math.cos(math.radians(a0)), 50 + 44 * math.sin(math.radians(a0)))], G, 1.2)
+    def blips(l):
+        for g in (-1, 1):
+            cx = 50 + g * 15 + p["look"][0] * 4; cy = 40 + p["look"][1] * 4
+            if p["happy"]: l.arc(cx, cy + 3, 6, 5, 205, 335, G, 2)
+            elif p["open"] < .5: l.line([(cx - 4, cy), (cx + 4, cy)], G, 2)
+            else: l.ell(cx, cy, 4.4, 4.4, fill=G)
+        if p["mood"] in ("done", "failed", "listen"):
+            sm = p["smile"]
+            for k in range(5): l.ell(36 + k * 7, 66 + sm * 7 * (1 - (k / 2 - 1) ** 2) - sm * 2, 1.7, 1.7, fill=G)
+    lit(s, blips, 1.6, 2)
+
+
+def speaker(s):
+    p = s.p; m = s.m(); C = MC(p, (80, 210, 255))
+    def M():
+        if p.get("nomouth"): return
+        k = m if s.only else 0
+        s.ell(50, 66, 19, 19, fill=(30, 32, 40)); s.ell(50, 66, 19, 19, outline=(96, 100, 116), w=2)
+        s.ell(50, 66, 13 + k * 3, 13 + k * 3, fill=(52, 56, 68)); s.ell(50, 66, 5 + k * 5, 5 + k * 5, fill=(22, 24, 30) if k < .1 else C)
+        if s.only and k > .1:
+            for g in (-1, 1):
+                for j in range(1 + (k > .5) + (k > .8)): s.arc(50 + g * 22, 66, 4 + j * 5, 8 + j * 5, -40 if g > 0 else 140, 40 if g > 0 else 220, C, 1.4)
+        elif not s.only and p["mood"] in ("done", "failed"):
+            sm = p["smile"]; s.arc(50, 66 - sm * 3, 8, 6, 20 if sm > 0 else 200, 160 if sm > 0 else 340, C, 2)
+    if s.only: return M()
+    s.rrect(16, 4, 84, 96, 8, fill=(74, 52, 40)); s.rrect(16, 4, 84, 96, 8, outline=(46, 32, 26), w=1.6); s.rrect(20, 8, 80, 92, 5, fill=(40, 42, 52))
+    for g in (-1, 1):
+        cx = 50 + g * 14
+        s.ell(cx, 28, 11, 11, fill=(30, 32, 40)); s.ell(cx, 28, 11, 11, outline=(96, 100, 116), w=1.6)
+        s.eye(cx, 28, 8, 8, white=(60, 64, 78), iris=C, ir=.8, pr=.45, happy=C)
+    s.ell(50, 44, 2, 2, fill=C if p["i"] % 2 or p["mood"] != "think" else (40, 60, 70)); M()
+
+
+# ---------------------------------------------------------------- lights with no face
+
+def bars(s):
+    p = s.p; C = MC(p); n = 9; env = [.35, .6, .8, .95, 1, .95, .8, .6, .35]
+    def draw(hs, col):
+        lit(s, lambda l: [l.rrect(14 + k * 8.4, 50 - h, 19 + k * 8.4, 50 + h, 2.5, fill=col) for k, h in enumerate(hs)], 1.6, 1.4)
+    if s.only:
+        m = p["mouth"]
+        if m > .05: draw([2.5 + 32 * m * e * (.75 + .25 * math.sin(k * 2.4 + m * 9)) for k, e in enumerate(env)], C)
+        return
+    t = p["t"]
+    if p["mood"] == "listen": hs = [6 + 9 * e * (1 + math.sin(TAU * (t * 2 - k / 6))) / 2 + 3 for k, e in enumerate(env)]
+    elif p["mood"] == "think": hs = [4 + 20 * max(0, 1 - abs(((t * n) - k + n / 2) % n - n / 2) / 2) for k in range(n)]
+    elif p["mood"] == "reply": hs = [2.5] * n; C = tuple(int(v * .5) for v in C)
+    elif p["mood"] == "done": hs = [8 + 20 * e * min(1, (p["i"] + 1) / 3) for e in env]
+    else: hs = [max(2.5, 14 * e * (1 - p["sad"])) for e in env]
+    draw(hs, C)
+
+
+def wave(s):
+    p = s.p; C = MC(p); n = 60
+    def ribbon(l, amp, ph, col, w, f=1.5):
+        l.line([(8 + 84 * i / n, 50 + amp * math.sin(TAU * f * i / n + ph) * math.sin(math.pi * i / n)) for i in range(n + 1)], col, w)
+    if s.only:
+        m = p["mouth"]
+        if m > .05: lit(s, lambda l: (ribbon(l, 30 * m, m * 5, C, 2.6, 2), ribbon(l, 20 * m, 2 + m * 7, C + (150,), 1.8, 3)), 2, 1.6)
+        return
+    t = TAU * p["t"]; amp = {"listen": 9, "think": 14, "reply": 1.5, "done": 0, "failed": 0}[p["mood"]]
+    def draw(l):
+        if p["mood"] == "done": l.line([(22 + 56 * i / n, 44 + 18 * (1 - (2 * i / n - 1) ** 2) * min(1, (p["i"] + 1) / 3)) for i in range(n + 1)], C, 2.6)
+        elif p["mood"] == "failed": l.line([(10 + 80 * i / n, 50 + 6 * (1 - p["sad"]) * math.sin(TAU * 2 * i / n)) for i in range(n + 1)], C, 2.2)
+        else:
+            f = 3 if p["mood"] == "think" else 1.5
+            ribbon(l, amp * .6, t * 2 + 2, (255, 120, 220, 170), 1.8, f); ribbon(l, amp * .8, -t + 1, (120, 140, 255, 190), 1.8, f); ribbon(l, amp, t, C if p["mood"] != "reply" else tuple(int(v * .6) for v in C), 2.6, f)
+    lit(s, draw, 2, 1.6)
+
+
+def ledring(s):
+    p = s.p; C = MC(p); n = 24
+    def leds(val, col):
+        def d(l):
+            for k in range(n):
+                v = val(k)
+                if v > .03: a = TAU * k / n - TAU / 4; l.ell(50 + 36 * math.cos(a), 50 + 36 * math.sin(a), 3.3, 3.3, fill=col + (int(255 * min(1, v)),))
+        lit(s, d, 1.6, 1.6)
+    if s.only:
+        m = p["mouth"]
+        if m > .05: leds(lambda k: 1 if min(abs(k - n / 2), n - abs(k - n / 2)) <= m * n / 2 else 0, C)
+        return
+    for k in range(n): a = TAU * k / n; s.ell(50 + 36 * math.cos(a), 50 + 36 * math.sin(a), 3.3, 3.3, fill=(44, 48, 62))
+    t = p["t"]
+    if p["mood"] == "listen": leds(lambda k: .45 + .55 * max(0, math.cos(TAU * (k / n - .5 * math.sin(TAU * t) * .1)) ** 9), C)
+    elif p["mood"] == "think": leds(lambda k: max(0, 1 - ((t * n - k) % n) / 8), C)
+    elif p["mood"] == "reply": leds(lambda k: .22, C)
+    elif p["mood"] == "done": leds(lambda k: 1 if p["i"] != 1 else .4, C)
+    else: leds(lambda k: (1 - p["sad"] * .75) * (1 if k % 2 == 0 else .3), C)
+
+
+def scanner(s):
+    p = s.p; C = MC(p)
+    def beam(l, cx, w, col):
+        for k in reversed(range(8)): l.rrect(cx - w - k * 2.4, 44, cx + w + k * 2.4, 56, 3, fill=col + (int(255 * (1 - k / 8) ** 2 * .45),))
+        l.rrect(cx - w, 44, cx + w, 56, 3, fill=col)
+    if s.only:
+        m = p["mouth"]
+        if m > .05: lit(s, lambda l: beam(l, 50, 3 + 30 * m, C), 2, 1.3)
+        return
+    s.rrect(6, 38, 94, 62, 9, fill=(24, 26, 34)); s.rrect(6, 38, 94, 62, 9, outline=(84, 90, 108), w=1.4)
+    for k in range(11): s.rrect(11.5 + k * 7.2, 44, 16.5 + k * 7.2, 56, 1.5, fill=(40, 44, 56))
+    t = p["t"]
+    if p["mood"] == "listen": lit(s, lambda l: beam(l, 50, 6 + 5 * math.sin(TAU * t), C), 2, 1.3)
+    elif p["mood"] == "think": lit(s, lambda l: beam(l, 50 + 34 * math.sin(TAU * t), 4, C), 2, 1.3)
+    elif p["mood"] == "done": lit(s, lambda l: beam(l, 50, min(38, 12 + p["i"] * 9), C), 2, 1.3)
+    elif p["mood"] == "failed": lit(s, lambda l: beam(l, 50, max(1.5, 20 * (1 - p["sad"])), C), 2, 1.3)
+
+
+def dots(s):
+    p = s.p; C = MC(p); t = p["t"]
+    def draw(pos, col=C): lit(s, lambda l: [l.ell(x, y, r, r, fill=col) for x, y, r in pos], 2, 1.2)
+    if s.only:
+        m = p["mouth"]
+        if m > .05: draw([(26 + k * 24, 50, 5 + 9 * m * (1 if k == 1 else .7)) for k in range(3)])
+        return
+    if p["mood"] == "listen": draw([(26 + k * 24, 50, 7 + 1.6 * math.sin(TAU * t)) for k in range(3)])
+    elif p["mood"] == "think": draw([(26 + k * 24, 50 - 13 * max(0, math.sin(TAU * (t - k / 6))) ** 2, 7) for k in range(3)])
+    elif p["mood"] == "reply": draw([(26 + k * 24, 50, 5) for k in range(3)], tuple(int(v * .5) for v in C))
+    elif p["mood"] == "done": draw([(26, 46, 6), (38, 55, 6), (50, 58, 6), (62, 55, 6), (74, 46, 6)][: 1 + p["i"]] if p["i"] < 4 else [(26, 46, 6), (38, 55, 6), (50, 58, 6), (62, 55, 6), (74, 46, 6)])
+    else: draw([(26 + k * 24, 50 + 26 * p["sad"] * (1 - k * .2), 7 - 2 * p["sad"]) for k in range(3)])
+
+
+def aurora(s):
+    p = s.p; C = MC(p, (90, 255, 190)); t = p["t"]
+    def curtain(l, k, h, col, a):
+        x = 16 + k * 11.5 + 4 * math.sin(TAU * (t + k / 7)); top = 50 - h + 5 * math.sin(TAU * (t * 2 + k / 3))
+        for j in range(10): l.rrect(x - 4.6, top + (50 + h - top) * j / 10, x + 4.6, top + (50 + h - top) * (j + 1) / 10 + .4, 0, fill=col + (int(a * (1 - j / 10) ** 1.4),))
+    def draw(l, h, a, cols):
+        for k in range(7): curtain(l, k, h * (.6 + .4 * math.sin(k * 1.9 + 1) ** 2), cols[k % len(cols)], a)
+    def blur(l):
+        l.im = l.im.filter(ImageFilter.GaussianBlur(X(2.8)))
+    if s.only:
+        m = p["mouth"]
+        if m > .05:
+            lay = Cv(p); draw(lay, 12 + 32 * m, 235, [C, (255, 255, 255)]); blur(lay); s.im.alpha_composite(lay.im)
+        return
+    h, a = {"listen": (24, 200), "think": (30, 200), "reply": (8, 110), "done": (36, 235), "failed": (30 * (1 - p["sad"] * .7), 170)}[p["mood"]]
+    lay = Cv(p); draw(lay, h, a, [C, (120, 140, 255), (255, 120, 220)] if p["mood"] in ("listen", "think") else [C]); blur(lay); s.im.alpha_composite(lay.im)
+
+
+def pulse(s):
+    p = s.p; C = MC(p, (255, 90, 120)); n = 80
+    def beat(l, amp, shift, col, w=2.4):
+        def y(u):
+            u = (u - shift) % 1
+            for c0, a, wd in ((.30, -.25, .03), (.36, 1, .022), (.41, -.45, .025), (.56, .22, .05)):
+                if abs(u - c0) < wd * 2.2: return -amp * a * math.exp(-((u - c0) / wd) ** 2)
+            return 0
+        l.line([(6 + 88 * i / n, 52 + y(i / n)) for i in range(n + 1)], col, w)
+    if s.only:
+        m = p["mouth"]
+        if m > .05: lit(s, lambda l: beat(l, 6 + 34 * m, .14, C), 1.8, 1.8)
+        return
+    t = p["t"]
+    if p["mood"] == "done":
+        hs = [(50 + 16 * math.sin(a) ** 3 * 1.6, 50 - (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) * 1.6) for a in [TAU * i / 50 for i in range(51)]]
+        k = [1, 1.14, 1, 1.08, 1][p["i"]]; lit(s, lambda l: l.line([(50 + (x - 50) * k, 48 + (y - 48) * k) for x, y in hs], C, 2.6), 1.8, 1.8)
+    elif p["mood"] == "failed": lit(s, lambda l: beat(l, 20 * (1 - p["sad"]), .14, C), 1.8, 1.8)
+    elif p["mood"] == "reply": lit(s, lambda l: l.line([(6, 52), (94, 52)], tuple(int(v * .55) for v in C), 2), 1.8, 1.4)
+    else: lit(s, lambda l: (beat(l, 24, t * (2 if p["mood"] == "think" else 1), C), beat(l, 24, t * (2 if p["mood"] == "think" else 1) + .5, C) if p["mood"] == "think" else None), 1.8, 1.8)
+
+
+def spiral(s):
+    p = s.p; C = MC(p, (150, 170, 255)); t = p["t"]
+    if s.only:
+        m = p["mouth"]
+        if m > .05: lit(s, lambda l: (l.ell(50, 50, 4 + 12 * m, 4 + 12 * m, fill=(255, 255, 255, 230)), l.arc(50, 50, 8 + 16 * m, 8 + 16 * m, 0, 360, C, 1.6)), 2.4, 1.6)
+        return
+    sp = {"listen": 1, "think": 3, "reply": .5, "done": 1, "failed": 0}[p["mood"]]; sz = {"done": 1.25, "failed": 1 - .5 * p["sad"]}.get(p["mood"], 1)
+    def draw(l):
+        for arm in range(3):
+            for k in range(22):
+                a = TAU * arm / 3 + k * .3 + TAU * t * sp / 3 * (3 if p["mood"] != "think" else 1); r = (5 + k * 1.9) * sz
+                l.ell(50 + r * math.cos(a), 50 + r * math.sin(a) * .8, 2.6 - k * .08, 2.6 - k * .08, fill=(C if arm else (255, 255, 255)) + (int(255 * (1 - k / 26)),))
+        l.ell(50, 50, 4, 4, fill=(255, 255, 255, 230))
+    lit(s, draw, 1.6, 1.4)
+
+
+def fireflies(s):
+    p = s.p; C = MC(p, (255, 230, 110)); t = p["t"]; n = 14
+    if s.only:
+        m = p["mouth"]
+        if m > .05: lit(s, lambda l: [l.ell(50 + (10 + 30 * m) * math.cos(TAU * k / 10 + m * 2), 50 + (10 + 30 * m) * math.sin(TAU * k / 10 + m * 2), 1.6 + m * 1.6, 1.6 + m * 1.6, fill=(90, 255, 170)) for k in range(10)], 2, 1.8)
+        return
+    random.seed(11); home = [(random.uniform(16, 84), random.uniform(18, 82), random.uniform(0, 1)) for _ in range(n)]
+    def pos(k):
+        x, y, ph = home[k]
+        if p["mood"] == "listen": return x + 5 * math.sin(TAU * (t + ph)), y + 4 * math.cos(TAU * (t * 2 + ph)), 2.2 + 1.2 * math.sin(TAU * (t + ph)) ** 2
+        if p["mood"] == "think": a = TAU * (t + k / n); return 50 + 30 * math.cos(a), 50 + 30 * math.sin(a), 1.4 + 2.2 * (k / n)
+        if p["mood"] == "reply": a = TAU * k / n; return 50 + 8 * math.cos(a), 50 + 8 * math.sin(a), 1.8
+        if p["mood"] == "done":
+            u = k / (n - 1); f = min(1, (p["i"] + 1) / 3)
+            if k < 2: return x + (36 + k * 28 - x) * f, y + (36 - y) * f, 3.4
+            u = (k - 2) / (n - 3); return x + (26 + 48 * u - x) * f, y + (56 + 16 * (1 - (2 * u - 1) ** 2) - y) * f, 2.6
+        return x, y + (88 - y) * p["sad"], 2.4 - 1.2 * p["sad"]
+    lit(s, lambda l: [l.ell(*pos(k)[:2], pos(k)[2], pos(k)[2], fill=C) for k in range(n)], 2, 1.8)
+
+
 FACES = dict(dog=dog, owl=owl, fox=fox, panda=panda, frog=frog, bunny=bunny, penguin=penguin, octopus=octopus,
              ghost=ghost, alien=alien, skull=skull, pumpkin=pumpkin, monster=monster, blob=blob, snowman=snowman,
              sun=sun, moon=moon, cloud=cloud, flame=flame, planet=planet,
-             visor=visor, tinbot=tinbot, scope=scope, tv=tv, neon=neon, sketch=sketch, cyclops=cyclops)
-STILL = {"visor", "tinbot", "scope", "tv", "neon", "cyclops", "sun", "planet", "moon", "cloud"}  # these do not nod
+             visor=visor, tinbot=tinbot, scope=scope, tv=tv, neon=neon, sketch=sketch, cyclops=cyclops,
+             woman=woman, man=man, girl=girl, boy=boy, grandma=grandma, grandpa=grandpa, baby=baby, chef=chef,
+             pirate=pirate, wizard=wizard, astronaut=astronaut, ninja=ninja,
+             terminal=terminal, matrix=matrix, computer=computer, chip=chip, lens=lens, radar=radar, speaker=speaker,
+             bars=bars, wave=wave, ledring=ledring, scanner=scanner, dots=dots, aurora=aurora, pulse=pulse,
+             spiral=spiral, fireflies=fireflies)
+STILL = {"visor", "tinbot", "scope", "tv", "neon", "cyclops", "sun", "planet", "moon", "cloud", "astronaut",
+         "terminal", "matrix", "computer", "chip", "lens", "radar", "speaker",
+         "bars", "wave", "ledring", "scanner", "dots", "aurora", "pulse", "spiral", "fireflies"}  # these do not nod
 
 
 def render(name, p):

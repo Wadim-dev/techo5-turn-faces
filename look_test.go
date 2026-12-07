@@ -88,21 +88,30 @@ func TestManifestMatches(t *testing.T) {
 	if err := json.Unmarshal(b, &m); err != nil {
 		t.Fatal(err)
 	}
-	var names []string
-	for _, f := range Faces {
-		names = append(names, f.Name)
-	}
 	options := map[string][]string{}
 	for _, f := range m.Settings.Fields {
 		options[f.Key] = f.Options
 	}
-	if !slices.Equal(options[settingFace], names) {
-		t.Errorf("the Face setting offers %v, the program has %v", options[settingFace], names)
+	first, second := ListNames(false), ListNames(true)
+	if len(first)+len(second) != len(Faces) || len(first) == 0 || len(second) == 0 {
+		t.Fatalf("the lists hold %d and %d of %d faces", len(first), len(second), len(Faces))
 	}
-	if len(m.Entities) != 3 || m.Entities[0].ID != entityFace || !slices.Equal(m.Entities[0].Options, names) {
-		t.Errorf("the Face select is %+v, the program has %v", m.Entities, names)
-	} else if m.Entities[1].ID != entityBackdrop || !slices.Equal(m.Entities[1].Options, Backdrops) || m.Entities[2].ID != entityNext {
-		t.Errorf("the Backdrop select and the Next face button are %+v", m.Entities[1:])
+	if !slices.Equal(options["face"], first) {
+		t.Errorf("the first Face setting offers %v, the program has %v", options["face"], first)
+	}
+	if !slices.Equal(options["face2"], append([]string{firstList}, second...)) {
+		t.Errorf("the second Face setting offers %v, the program has %v", options["face2"], second)
+	}
+	if len(m.Entities) != 4 || m.Entities[0].ID != entityFace || !slices.Equal(m.Entities[0].Options, append([]string{otherList}, first...)) ||
+		m.Entities[1].ID != entityFace2 || !slices.Equal(m.Entities[1].Options, append([]string{otherList}, second...)) {
+		t.Errorf("the Face selects are %+v", m.Entities)
+	} else if m.Entities[2].ID != entityBackdrop || !slices.Equal(m.Entities[2].Options, Backdrops) || m.Entities[3].ID != entityNext {
+		t.Errorf("the Backdrop select and the Next face button are %+v", m.Entities[2:])
+	}
+	for key, o := range options {
+		if len(o) > addonapi.MaxOptions {
+			t.Errorf("%s offers %d choices, more than a list holds", key, len(o))
+		}
 	}
 	if !slices.Equal(options[settingBackdrop], Backdrops) {
 		t.Errorf("the Backdrop setting offers %v, the program has %v", options[settingBackdrop], Backdrops)
@@ -186,6 +195,16 @@ func TestStartFace(t *testing.T) {
 	if f := StartFace("", Chosen{}, false); f.Name != Faces[0].Name {
 		t.Errorf("nothing set: %s", f.Name)
 	}
+	// The second list wins when it names a face; a face saved by 0.1 in the first is still found.
+	if f := SettingFace(map[string]any{"face": "Cat", "face2": "Radar"}); f.Name != "Radar" {
+		t.Errorf("both lists set: %s", f.Name)
+	}
+	if f := SettingFace(map[string]any{"face": "Cat", "face2": firstList}); f.Name != "Cat" {
+		t.Errorf("the second list on none: %s", f.Name)
+	}
+	if f := SettingFace(map[string]any{"face": "Pixel robot"}); f.Name != "Pixel robot" {
+		t.Errorf("a face of 0.1 now in the second list: %s", f.Name)
+	}
 }
 
 // The choice is kept in the state folder the device names, and in the home folder where it names none.
@@ -208,7 +227,7 @@ func TestChosenPath(t *testing.T) {
 // Every backdrop in every color, and the colors turned, give pictures a device takes: the same names,
 // the same size, each under the size a frame may have.
 func TestDressedFits(t *testing.T) {
-	for fi, name := range []string{"Big face", "Pixel robot", "Ghost", "Television", "Eye"} {
+	for fi, name := range []string{"Big face", "Pixel robot", "Ghost", "Television", "Aurora", "Wizard"} {
 		f, ok := FaceNamed(name)
 		if !ok {
 			t.Fatalf("no face %s", name)
@@ -278,7 +297,7 @@ func TestBackdropLeavesTheMouthClear(t *testing.T) {
 func TestPackWords(t *testing.T) {
 	f := Faces[0]
 	pngs, by, _ := f.Frames()
-	l := LayoutFrom(map[string]any{"heading": "Below the words", "heard_color": "Sky", "reply_color": "Amber", "bold": true,
+	l := LayoutFrom(map[string]any{"heading": "Below the words", "heard_color": "Sky", "reply_color": "Amber", "words": "Bold",
 		"font": " Comic Neue ", "speed": "Fast", "backdrop": "Stars", "backdrop_color": "Violet", "hue": 120.0})
 	if l.Dress != (Dress{"Stars", "Violet", 120}) || l.Speed != 1.6 {
 		t.Errorf("the layout is %+v", l)
@@ -298,7 +317,10 @@ func TestPackWords(t *testing.T) {
 	if plain.Heading != nil || plain.Words != nil || plain.Font != "" || plain.FPS != 0 {
 		t.Errorf("the plain pack carries a field an older device refuses: %+v", plain)
 	}
-	// Hidden words leave nothing to style.
+	// The box of 0.1 is still read, and hidden words leave nothing to style.
+	if old := LayoutFrom(map[string]any{"words": false}); old.Words || old.Bold {
+		t.Errorf("the old box gave %+v", old)
+	}
 	l.Words = false
 	if p := Pack(f, by, l, false); p.Words == nil || !p.Words.None || p.Heading != nil || p.Font != "" {
 		t.Errorf("without words the pack is %+v", p)
@@ -340,13 +362,13 @@ func TestPreview(t *testing.T) {
 		}
 	}
 	for i, back := range Backdrops {
-		f := Faces[(i*4+1)%len(Faces)]
+		f := Faces[(i*7+3)%len(Faces)]
 		write("back-"+back, f, Dress{Backdrop: back, Color: BackColors[i%len(BackColors)].Name})
 	}
 	for i, c := range BackColors {
-		write("color-"+c.Name, Faces[3+i], Dress{Backdrop: "Disc", Color: c.Name})
+		write("color-"+c.Name, Faces[16+i*5], Dress{Backdrop: "Disc", Color: c.Name})
 	}
 	for _, hue := range []int{0, 60, 120, 180, 240, 300} {
-		write(fmt.Sprintf("hue-%03d", hue), Faces[10], Dress{Hue: hue})
+		write(fmt.Sprintf("hue-%03d", hue), Faces[23], Dress{Hue: hue})
 	}
 }

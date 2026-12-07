@@ -28,10 +28,10 @@ import (
 
 // The settings' keys and the entities' ids, in addon.json.
 const (
-	settingFace     = "face"
 	settingBackdrop = "backdrop"
 	settingChange   = "change"
 	entityFace      = "face"
+	entityFace2     = "face2"
 	entityBackdrop  = "backdrop"
 	entityNext      = "next"
 )
@@ -165,7 +165,7 @@ type session struct {
 // read takes the settings in: the layout, and the Face and Backdrop settings as saved.
 func (s *session) read(v map[string]any) (face Face, backdrop string) {
 	s.layout = LayoutFrom(v)
-	face, _ = FaceNamed(str(v[settingFace]))
+	face = SettingFace(v)
 	backdrop = Backdrops[0]
 	if !s.layout.Dress.none() {
 		backdrop = s.layout.Dress.Backdrop
@@ -290,11 +290,11 @@ func (s *session) event(ctx context.Context, ev addonapi.Event) error {
 		}
 		name, _ := c.State.(string)
 		switch c.ID {
-		case entityFace:
+		case entityFace, entityFace2:
 			f, ok := FaceNamed(name)
-			if !ok {
-				// Not a face we offer: say again which one is on, so the select shows the truth.
-				return s.cl.SetEntity(ctx, entityFace, s.face.Name)
+			if !ok || f.Second != (c.ID == entityFace2) {
+				// Not a face this select offers: say again which one is on, so it shows the truth.
+				return s.say(ctx)
 			}
 			slog.Info("face from Home Assistant", "face", f.Name)
 			return s.choose(ctx, f)
@@ -335,7 +335,14 @@ func (s *session) choose(ctx context.Context, f Face) error {
 
 // say tells Home Assistant which face and backdrop are on.
 func (s *session) say(ctx context.Context) error {
-	if err := s.cl.SetEntity(ctx, entityFace, s.face.Name); err != nil {
+	first, second := s.face.Name, otherList
+	if s.face.Second {
+		first, second = otherList, s.face.Name
+	}
+	if err := s.cl.SetEntity(ctx, entityFace, first); err != nil {
+		return err
+	}
+	if err := s.cl.SetEntity(ctx, entityFace2, second); err != nil {
 		return err
 	}
 	return s.cl.SetEntity(ctx, entityBackdrop, s.backdropName())

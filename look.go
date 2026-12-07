@@ -19,48 +19,108 @@ import (
 //go:embed faces/*/*.png
 var shipped embed.FS
 
-// Face is one face: the name the owner picks it by, and the folder its frames are in.
+// Face is one face: the name the owner picks it by, the folder its frames are in, and which of the two
+// lists it is offered in (a list on the setup page holds at most 32).
 type Face struct {
 	Name string
 	dir  string
 	// How fast its frames play, a second: while it listens and thinks, while it answers, and the
 	// runs played once at the end of a turn.
 	loop, reply, end int
+	// Second: the face is in the second list (sky, machines, lights), not the first (people,
+	// animals, creatures).
+	Second bool
 }
 
 // Faces are the faces offered, the first the one used when nothing is chosen. addon.json lists the
-// same names, in the same order, for the Face setting and the Face select.
+// same names, in the same order, in its two Face settings and its two Face selects.
 var Faces = []Face{
-	{"Big face", "big", 8, 6, 8},
-	{"Cat", "cat", 8, 6, 8},
-	{"Pixel robot", "robot", 8, 6, 8},
-	{"Dog", "dog", 8, 6, 8},
-	{"Owl", "owl", 8, 6, 8},
-	{"Fox", "fox", 8, 6, 8},
-	{"Panda", "panda", 8, 6, 8},
-	{"Frog", "frog", 8, 6, 8},
-	{"Bunny", "bunny", 8, 6, 8},
-	{"Penguin", "penguin", 8, 6, 8},
-	{"Octopus", "octopus", 8, 6, 8},
-	{"Ghost", "ghost", 8, 6, 8},
-	{"Alien", "alien", 8, 6, 8},
-	{"Skull", "skull", 8, 6, 8},
-	{"Pumpkin", "pumpkin", 8, 6, 8},
-	{"Monster", "monster", 8, 6, 8},
-	{"Blob", "blob", 8, 6, 8},
-	{"Snowman", "snowman", 8, 6, 8},
-	{"Sun", "sun", 8, 6, 8},
-	{"Moon", "moon", 8, 6, 8},
-	{"Cloud", "cloud", 8, 6, 8},
-	{"Flame", "flame", 8, 6, 8},
-	{"Planet", "planet", 8, 6, 8},
-	{"Visor", "visor", 8, 6, 8},
-	{"Tin robot", "tinbot", 8, 6, 8},
-	{"Scope", "scope", 8, 6, 8},
-	{"Television", "tv", 8, 6, 8},
-	{"Neon", "neon", 8, 6, 8},
-	{"Sketch", "sketch", 8, 6, 8},
-	{"Eye", "cyclops", 8, 6, 8},
+	{"Big face", "big", 8, 6, 8, false},
+	{"Sketch", "sketch", 8, 6, 8, false},
+	{"Eye", "cyclops", 8, 6, 8, false},
+	{"Woman", "woman", 8, 6, 8, false},
+	{"Man", "man", 8, 6, 8, false},
+	{"Girl", "girl", 8, 6, 8, false},
+	{"Boy", "boy", 8, 6, 8, false},
+	{"Grandma", "grandma", 8, 6, 8, false},
+	{"Grandpa", "grandpa", 8, 6, 8, false},
+	{"Baby", "baby", 8, 6, 8, false},
+	{"Chef", "chef", 8, 6, 8, false},
+	{"Pirate", "pirate", 8, 6, 8, false},
+	{"Wizard", "wizard", 8, 6, 8, false},
+	{"Astronaut", "astronaut", 8, 6, 8, false},
+	{"Ninja", "ninja", 8, 6, 8, false},
+	{"Cat", "cat", 8, 6, 8, false},
+	{"Dog", "dog", 8, 6, 8, false},
+	{"Owl", "owl", 8, 6, 8, false},
+	{"Fox", "fox", 8, 6, 8, false},
+	{"Panda", "panda", 8, 6, 8, false},
+	{"Frog", "frog", 8, 6, 8, false},
+	{"Bunny", "bunny", 8, 6, 8, false},
+	{"Penguin", "penguin", 8, 6, 8, false},
+	{"Octopus", "octopus", 8, 6, 8, false},
+	{"Ghost", "ghost", 8, 6, 8, false},
+	{"Alien", "alien", 8, 6, 8, false},
+	{"Skull", "skull", 8, 6, 8, false},
+	{"Pumpkin", "pumpkin", 8, 6, 8, false},
+	{"Monster", "monster", 8, 6, 8, false},
+	{"Blob", "blob", 8, 6, 8, false},
+	{"Snowman", "snowman", 8, 6, 8, false},
+	{"Sun", "sun", 8, 6, 8, true},
+	{"Moon", "moon", 8, 6, 8, true},
+	{"Cloud", "cloud", 8, 6, 8, true},
+	{"Flame", "flame", 8, 6, 8, true},
+	{"Planet", "planet", 8, 6, 8, true},
+	{"Pixel robot", "robot", 8, 6, 8, true},
+	{"Visor", "visor", 8, 6, 8, true},
+	{"Tin robot", "tinbot", 8, 6, 8, true},
+	{"Scope", "scope", 8, 6, 8, true},
+	{"Television", "tv", 8, 6, 8, true},
+	{"Terminal", "terminal", 8, 6, 8, true},
+	{"LED matrix", "matrix", 8, 6, 8, true},
+	{"Computer", "computer", 8, 6, 8, true},
+	{"Chip", "chip", 8, 6, 8, true},
+	{"Lens", "lens", 8, 6, 8, true},
+	{"Radar", "radar", 8, 6, 8, true},
+	{"Speaker", "speaker", 8, 6, 8, true},
+	{"Neon", "neon", 8, 6, 8, true},
+	{"Bars", "bars", 8, 6, 8, true},
+	{"Wave", "wave", 8, 6, 8, true},
+	{"LED ring", "ledring", 8, 6, 8, true},
+	{"Scanner", "scanner", 8, 6, 8, true},
+	{"Dots", "dots", 8, 6, 8, true},
+	{"Aurora", "aurora", 8, 6, 8, true},
+	{"Pulse", "pulse", 8, 6, 8, true},
+	{"Spiral", "spiral", 8, 6, 8, true},
+	{"Fireflies", "fireflies", 8, 6, 8, true},
+}
+
+// The choice that is not a face: in the second Face setting, that the first one says the face; in a
+// Face select in Home Assistant, that the face on is in the other select.
+const (
+	firstList = "None, use the first list"
+	otherList = "In the other list"
+)
+
+// ListNames are the names of the faces in one list, in order.
+func ListNames(second bool) []string {
+	var names []string
+	for _, f := range Faces {
+		if f.Second == second {
+			names = append(names, f.Name)
+		}
+	}
+	return names
+}
+
+// SettingFace is the face the two Face settings say: the second list's when it names a face, else
+// the first's, else the first face.
+func SettingFace(v map[string]any) Face {
+	if f, ok := FaceNamed(str(v["face2"])); ok {
+		return f
+	}
+	f, _ := FaceNamed(str(v["face"]))
+	return f
 }
 
 // FaceNamed is the face of that name.
@@ -203,8 +263,12 @@ func LayoutFrom(v map[string]any) Layout {
 	if n, ok := v["shade"].(float64); ok && n >= 0 && n <= 100 {
 		l.Shade = n / 100
 	}
-	if b, ok := v["words"].(bool); ok {
-		l.Words = b
+	// The Words setting, or the box it was in 0.1: shown, shown bold, or hidden.
+	switch w := v["words"].(type) {
+	case bool:
+		l.Words = w
+	case string:
+		l.Words, l.Bold = w != "Hidden", w == "Bold"
 	}
 	if s, _ := v["backdrop"].(string); slices.Contains(Backdrops, s) {
 		l.Dress.Backdrop = s
@@ -225,7 +289,6 @@ func LayoutFrom(v map[string]any) Layout {
 	}
 	l.Heading = headings[str(v["heading"])]
 	l.Heard, l.Reply = wordColor(str(v["heard_color"])), wordColor(str(v["reply_color"]))
-	l.Bold, _ = v["bold"].(bool)
 	if s := strings.TrimSpace(str(v["font"])); len(s) <= addonapi.MaxTurnFont {
 		l.Font = s
 	}
