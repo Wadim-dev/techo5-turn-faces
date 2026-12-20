@@ -10,7 +10,7 @@
   "settings": {
     "fields": [
       {"key": "face", "label": "Face: people, animals, creatures", "type": "select", "options": ["Big face", "Sketch", "Eye", "Woman", "Man", "Girl", "Boy", "Grandma", "Grandpa", "Baby", "Chef", "Pirate", "Wizard", "Astronaut", "Ninja", "Cat", "Dog", "Owl", "Fox", "Panda", "Frog", "Bunny", "Penguin", "Octopus", "Ghost", "Alien", "Skull", "Pumpkin", "Monster", "Blob", "Snowman"]},
-      {"key": "face2", "label": "Face: sky, machines, lights (wins when one is picked)", "type": "select", "options": ["None, use the first list", "Sun", "Moon", "Cloud", "Flame", "Planet", "Pixel robot", "Visor", "Tin robot", "Scope", "Television", "Terminal", "LED matrix", "Computer", "Chip", "Lens", "Radar", "Speaker", "Neon", "Bars", "Wave", "LED ring", "Scanner", "Dots", "Aurora", "Pulse", "Spiral", "Fireflies"]},
+      {"key": "face2", "label": "Face: sky, machines, lights (wins when one is picked)", "type": "select", "options": ["None, use the first list", "Sun", "Moon", "Cloud", "Flame", "Planet", "Pixel robot", "Visor", "Tin robot", "Scope", "Television", "Terminal", "LED matrix", "Computer", "Chip", "Lens", "Radar", "Speaker", "Neon", "Bars", "Wave", "LED ring", "Scanner", "Dots", "Aurora", "Pulse", "Spiral", "Fireflies", "Nova ring"]},
       {"key": "change", "label": "Another face by itself", "type": "select", "options": ["Never", "Every hour", "Every day"]},
       {"key": "over", "label": "Drawn over", "type": "select", "options": ["Rainbow", "Cue and captions", "Cue light", "The page alone", "A page of its own"]},
       {"key": "place", "label": "Place", "type": "select", "options": ["Beside the words", "Above the words", "Top left", "Top right", "Bottom left", "Bottom right", "Middle"]},
@@ -29,7 +29,7 @@
   },
   "entities": [
     {"domain": "select", "id": "face", "name": "Face", "icon": "mdi:emoticon-outline", "options": ["In the other list", "Big face", "Sketch", "Eye", "Woman", "Man", "Girl", "Boy", "Grandma", "Grandpa", "Baby", "Chef", "Pirate", "Wizard", "Astronaut", "Ninja", "Cat", "Dog", "Owl", "Fox", "Panda", "Frog", "Bunny", "Penguin", "Octopus", "Ghost", "Alien", "Skull", "Pumpkin", "Monster", "Blob", "Snowman"]},
-    {"domain": "select", "id": "face2", "name": "Face, second list", "icon": "mdi:robot-outline", "options": ["In the other list", "Sun", "Moon", "Cloud", "Flame", "Planet", "Pixel robot", "Visor", "Tin robot", "Scope", "Television", "Terminal", "LED matrix", "Computer", "Chip", "Lens", "Radar", "Speaker", "Neon", "Bars", "Wave", "LED ring", "Scanner", "Dots", "Aurora", "Pulse", "Spiral", "Fireflies"]},
+    {"domain": "select", "id": "face2", "name": "Face, second list", "icon": "mdi:robot-outline", "options": ["In the other list", "Sun", "Moon", "Cloud", "Flame", "Planet", "Pixel robot", "Visor", "Tin robot", "Scope", "Television", "Terminal", "LED matrix", "Computer", "Chip", "Lens", "Radar", "Speaker", "Neon", "Bars", "Wave", "LED ring", "Scanner", "Dots", "Aurora", "Pulse", "Spiral", "Fireflies", "Nova ring"]},
     {"domain": "select", "id": "backdrop", "name": "Backdrop", "icon": "mdi:circle-opacity", "options": ["None", "Soft glow", "Disc", "Tile", "Ring", "Stars", "Sunset", "Grid"]},
     {"domain": "button", "id": "next", "name": "Next face", "icon": "mdi:skip-next"}
   ]

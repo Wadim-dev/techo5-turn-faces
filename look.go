@@ -93,6 +93,7 @@ var Faces = []Face{
 	{"Pulse", "pulse", 8, 6, 8, true},
 	{"Spiral", "spiral", 8, 6, 8, true},
 	{"Fireflies", "fireflies", 8, 6, 8, true},
+	{"Nova ring", "novaring", 8, 10, 8, true},
 }
 
 // The choice that is not a face: in the second Face setting, that the first one says the face; in a
